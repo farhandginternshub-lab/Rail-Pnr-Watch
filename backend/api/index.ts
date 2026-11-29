@@ -19,7 +19,7 @@ async function getOrBootstrapNest() {
     const express = require("express");
     const helmet = require("helmet");
     const compression = require("compression");
-    const { AppModuleServerless } = require("../dist/app.module.serverless");
+    const { AppModuleServerless } = require("./app.module.serverless");
     const app = express();
     const nest = await NestFactory.create(AppModuleServerless, new ExpressAdapter(app), { logger: ["error", "warn", "log"] });
     nest.use(helmet({ contentSecurityPolicy: false }));
