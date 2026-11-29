@@ -4,7 +4,7 @@
   "description": "RailAI Tracker Backend – NestJS Production API",
   "scripts": {
     "build": "nest build",
-    "vercel-build": "npm install --legacy-peer-deps && npx prisma generate && npx ./node_modules/.bin/nest build",
+    "vercel-build": "npx prisma generate && ./node_modules/.bin/nest build",
     "start": "node dist/main",
     "start:prod": "node dist/main",
     "start:dev": "nest start --watch",
