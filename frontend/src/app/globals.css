@@ -1,0 +1,249 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Light mode: warm off-white / grey palette ── */
+  :root {
+    --background:        30 20% 97%;   /* warm off-white  #F7F5F2 */
+    --background-alt:    30 15% 93%;   /* slightly deeper #EDE9E3 */
+    --foreground:        20 15% 15%;   /* warm near-black #2A2520 */
+    --card:              0 0% 100%;    /* pure white cards */
+    --card-foreground:   20 15% 15%;
+    --popover:           0 0% 100%;
+    --popover-foreground: 20 15% 15%;
+    --primary:           220 70% 45%; /* deep railway blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary:         30 10% 90%;  /* warm grey */
+    --secondary-foreground: 20 15% 20%;
+    --muted:             30 10% 92%;
+    --muted-foreground:  20 8% 50%;   /* mid grey text */
+    --accent:            220 60% 95%;
+    --accent-foreground: 220 70% 35%;
+    --destructive:       0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border:            30 10% 85%;  /* warm grey border */
+    --input:             30 10% 88%;
+    --ring:              220 70% 45%;
+    --radius:            0.875rem;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 55% 40%;
+    --chart-3: 35 80% 55%;
+    --chart-4: 280 55% 55%;
+    --chart-5: 340 70% 55%;
+  }
+
+  /* ── Dark mode: deep charcoal / graphite palette ── */
+  .dark {
+    --background:        220 15% 10%; /* deep charcoal   #161A1F */
+    --background-alt:    220 15% 13%;
+    --foreground:        30 15% 93%;  /* warm off-white  #EDE9E3 */
+    --card:              220 15% 13%;
+    --card-foreground:   30 15% 93%;
+    --popover:           220 15% 13%;
+    --popover-foreground: 30 15% 93%;
+    --primary:           220 70% 60%; /* lighter blue in dark */
+    --primary-foreground: 220 15% 10%;
+    --secondary:         220 12% 18%;
+    --secondary-foreground: 30 10% 85%;
+    --muted:             220 12% 18%;
+    --muted-foreground:  220 8% 55%;
+    --accent:            220 12% 18%;
+    --accent-foreground: 30 10% 85%;
+    --destructive:       0 60% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border:            220 12% 20%;
+    --input:             220 12% 20%;
+    --ring:              220 70% 60%;
+    --chart-1: 220 70% 60%;
+    --chart-2: 160 55% 50%;
+    --chart-3: 35 75% 60%;
+    --chart-4: 280 55% 65%;
+    --chart-5: 340 65% 60%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* ── Custom scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: hsl(var(--background)); }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
+
+/* ── Glassmorphism — adapts to light/dark ── */
+@layer utilities {
+  .glass {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+  .dark .glass {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Textured paper background */
+  .paper-texture {
+    background-color: hsl(var(--background));
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  /* Warm card shadow for light mode */
+  .card-shadow {
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.05);
+  }
+  .card-shadow-lg {
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+  }
+
+  /* Gradient text — railway blue to slate */
+  .text-gradient-rail {
+    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0ea5e9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .dark .text-gradient-rail {
+    background: linear-gradient(135deg, #60a5fa 0%, #93c5fd 50%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Primary gradient button */
+  .gradient-rail {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  }
+  .gradient-rail:hover { background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%); }
+
+  /* Status chips */
+  .status-confirmed {
+    @apply bg-emerald-100 text-emerald-700 border border-emerald-200;
+  }
+  .dark .status-confirmed {
+    @apply bg-emerald-500/20 text-emerald-400 border-emerald-500/30;
+  }
+  .status-rac {
+    @apply bg-amber-100 text-amber-700 border border-amber-200;
+  }
+  .dark .status-rac {
+    @apply bg-amber-500/20 text-amber-400 border-amber-500/30;
+  }
+  .status-waitlist {
+    @apply bg-red-100 text-red-700 border border-red-200;
+  }
+  .dark .status-waitlist {
+    @apply bg-red-500/20 text-red-400 border-red-500/30;
+  }
+  .status-chart {
+    @apply bg-blue-100 text-blue-700 border border-blue-200;
+  }
+  .dark .status-chart {
+    @apply bg-blue-500/20 text-blue-400 border-blue-500/30;
+  }
+
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  /* Neumorphism card — light mode soft shadow */
+  .neumorphism {
+    box-shadow:
+      6px 6px 14px rgba(0, 0, 0, 0.07),
+      -4px -4px 10px rgba(255, 255, 255, 0.85);
+  }
+  .dark .neumorphism {
+    box-shadow:
+      4px 4px 10px rgba(0, 0, 0, 0.5),
+      -2px -2px 8px rgba(255, 255, 255, 0.03);
+  }
+
+  /* Primary gradient (used in avatar etc.) */
+  .gradient-primary {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  }
+
+  /* Light mode: replace border-white/10 "ghost" borders with real warm-grey borders */
+  .glass {
+    border-color: hsl(var(--border));
+  }
+  .dark .glass {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  /* Divider lines that use border-white/10 */
+  .border-white\/10 {
+    border-color: hsl(var(--border));
+  }
+  .dark .border-white\/10 {
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  .border-white\/20 {
+    border-color: hsl(var(--border));
+  }
+  .dark .border-white\/20 {
+    border-color: rgba(255, 255, 255, 0.20);
+  }
+}
+
+/* ── Train track animation ── */
+@keyframes trainMove {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(120vw); }
+}
+@keyframes wheelSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes smokeRise {
+  0%   { transform: translateY(0) scale(1);   opacity: 0.7; }
+  100% { transform: translateY(-40px) scale(2); opacity: 0; }
+}
+@keyframes personBob {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+@keyframes phoneGlow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(59,130,246,0.4)); }
+  50%       { filter: drop-shadow(0 0 12px rgba(59,130,246,0.9)); }
+}
+@keyframes trackScroll {
+  0%   { background-position: 0 0; }
+  100% { background-position: -80px 0; }
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes statusFlip {
+  0%,45%  { opacity: 1; transform: translateY(0); }
+  50%,95% { opacity: 0; transform: translateY(-8px); }
+  100%    { opacity: 1; transform: translateY(0); }
+}
+
+.animate-train-move  { animation: trainMove  18s linear infinite; }
+.animate-wheel-spin  { animation: wheelSpin  1.2s linear infinite; }
+.animate-smoke-rise  { animation: smokeRise  2s ease-out infinite; }
+.animate-person-bob  { animation: personBob  2.4s ease-in-out infinite; }
+.animate-phone-glow  { animation: phoneGlow  2s ease-in-out infinite; }
+.animate-fade-slide  { animation: fadeSlideUp .6s ease both; }
+.animate-status-flip { animation: statusFlip 4s ease-in-out infinite; }
+
+/* Train track scrolling background */
+.train-track-bg {
+  background-image: repeating-linear-gradient(
+    90deg,
+    hsl(var(--border)) 0px,
+    hsl(var(--border)) 2px,
+    transparent 2px,
+    transparent 40px
+  );
+  animation: trackScroll 1s linear infinite;
+}

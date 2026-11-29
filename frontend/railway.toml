@@ -1,0 +1,28 @@
+# RailAI Tracker — Frontend (Next.js) Railway service config
+# Place this file at: railai-tracker/frontend/railway.toml
+
+[build]
+builder = "NIXPACKS"
+
+[build.nixpacksPlan.phases.setup]
+nixPkgs = ["nodejs_20", "npm-9_x"]
+
+[build.nixpacksPlan.phases.install]
+cmds = ["npm ci --legacy-peer-deps"]
+
+[build.nixpacksPlan.phases.build]
+cmds = ["npm run build"]
+
+[deploy]
+startCommand = "npm start"
+healthcheckPath = "/"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+[[services]]
+name = "railai-frontend"
+source = "frontend"
+
+[services.env]
+PORT = "3000"

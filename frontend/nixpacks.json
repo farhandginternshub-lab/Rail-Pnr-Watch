@@ -1,0 +1,5 @@
+{
+  "providers": ["node"],
+  "buildCommand": "npm ci --legacy-peer-deps && npm run build",
+  "startCommand": "npm start"
+}
