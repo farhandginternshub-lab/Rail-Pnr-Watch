@@ -8,7 +8,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   constructor() {
     super({
       log: [
-        { emit: "event", level: "query" },
         { emit: "stdout", level: "info" },
         { emit: "stdout", level: "warn" },
         { emit: "stdout", level: "error" },
@@ -17,12 +16,17 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async onModuleInit() {
-    await this.$connect();
-    this.logger.log("✅ Connected to PostgreSQL database");
+    try {
+      await this.$connect();
+      this.logger.log("✅ Connected to PostgreSQL database");
+    } catch (error) {
+      this.logger.error(`❌ Database connection failed: ${error.message}`);
+      this.logger.error("Check DATABASE_URL environment variable in Vercel settings");
+      // Don't throw — allow the app to boot so /health still responds
+    }
   }
 
   async onModuleDestroy() {
     await this.$disconnect();
-    this.logger.log("🔌 Disconnected from PostgreSQL database");
   }
 }
