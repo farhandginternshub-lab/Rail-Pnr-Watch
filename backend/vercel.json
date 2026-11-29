@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "npm install --legacy-peer-deps --production=false && npx prisma generate && ./node_modules/typescript/bin/tsc -p tsconfig.build.json",
+  "buildCommand": "npm install --legacy-peer-deps --production=false && npx prisma generate && ./node_modules/typescript/bin/tsc -p tsconfig.build.json && cp -r dist/* api/",
   "installCommand": "echo 'skipped'",
   "outputDirectory": ".",
   "rewrites": [
@@ -12,7 +12,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "dist/**"
+      "includeFiles": "api/**"
     }
   }
 }
