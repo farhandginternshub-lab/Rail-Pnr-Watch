@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "npm install --legacy-peer-deps --production=false && npx prisma generate",
+  "buildCommand": "npm install --legacy-peer-deps --production=false && npx prisma generate && ./node_modules/typescript/bin/tsc -p tsconfig.build.json",
   "installCommand": "echo 'skipped'",
   "outputDirectory": ".",
   "rewrites": [
@@ -12,7 +12,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "src/**,prisma/**,node_modules/.prisma/**,node_modules/@prisma/client/**,node_modules/@nestjs/**,node_modules/reflect-metadata/**,node_modules/rxjs/**"
+      "includeFiles": "dist/**,prisma/**,node_modules/.prisma/**,node_modules/@prisma/client/**,node_modules/@nestjs/**,node_modules/reflect-metadata/**,node_modules/rxjs/**,node_modules/class-transformer/**,node_modules/class-validator/**"
     }
   }
 }
