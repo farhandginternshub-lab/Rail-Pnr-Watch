@@ -1,0 +1,318 @@
+// RailAI Tracker - PostgreSQL Database Schema
+// Production-grade schema with all required tables
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================
+// USERS & AUTH
+// ============================================================
+
+model User {
+  id                String    @id @default(uuid())
+  email             String?   @unique
+  phone             String?   @unique
+  name              String?
+  avatarUrl         String?
+  passwordHash      String?
+  googleId          String?   @unique
+  role              UserRole  @default(USER)
+  isEmailVerified   Boolean   @default(false)
+  isPhoneVerified   Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  plan              UserPlan  @default(FREE)
+  planExpiresAt     DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  trackedPnrs       TrackedPNR[]
+  notificationPrefs NotificationPreference?
+  auditLogs         AuditLog[]
+  sessions          UserSession[]
+  otpCodes          OtpCode[]
+
+  @@map("users")
+}
+
+model UserSession {
+  id           String   @id @default(uuid())
+  userId       String
+  refreshToken String   @unique
+  deviceInfo   String?
+  ipAddress    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String
+  purpose   String   // login | verify_email | verify_phone
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otp_codes")
+}
+
+// ============================================================
+// PNR TRACKING
+// ============================================================
+
+model TrackedPNR {
+  id                    String    @id @default(uuid())
+  userId                String
+  pnrNumber             String
+  trainNumber           String
+  trainName             String
+  journeyDate           DateTime
+  boardingStation       String
+  boardingStationName   String
+  destinationStation    String
+  destinationStationName String
+  departureTime         String
+  arrivalTime           String
+  duration              String
+  distanceKm            Int?
+  classCode             String    // SL, 3A, 2A, 1A, CC, EC, 2S
+  quota                 String    // GN, TQ, PT, LD, SS, PH
+  chartPrepared         Boolean   @default(false)
+  trackingEnabled       Boolean   @default(true)
+  trackingPriority      TrackingPriority @default(NORMAL)
+  lastCheckedAt         DateTime?
+  nextCheckAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relations
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passengers            PNRPassenger[]
+  statusHistory         PNRStatusHistory[]
+  notifications         NotificationLog[]
+  aiPredictions         AIPrediction[]
+
+  @@unique([userId, pnrNumber])
+  @@index([trackingEnabled, nextCheckAt])
+  @@index([pnrNumber])
+  @@map("tracked_pnrs")
+}
+
+model PNRPassenger {
+  id              String     @id @default(uuid())
+  trackedPnrId    String
+  passengerIndex  Int        // 1-based index
+  name            String?
+  age             Int
+  gender          String     // M, F, T
+  bookingStatus   String     // Original booking status
+  currentStatus   String     // Current status
+  coachNumber     String?
+  berthNumber     String?
+  berthType       String?    // LB, MB, UB, SL, SU, RAC
+  trackedPnr      TrackedPNR @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([trackedPnrId])
+  @@map("pnr_passengers")
+}
+
+model PNRStatusHistory {
+  id              String     @id @default(uuid())
+  trackedPnrId    String
+  previousStatus  String
+  currentStatus   String
+  changedAt       DateTime   @default(now())
+  changeType      StatusChangeType
+  rawApiResponse  Json?
+  trackedPnr      TrackedPNR @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([trackedPnrId, changedAt])
+  @@map("pnr_status_history")
+}
+
+// ============================================================
+// AI PREDICTIONS
+// ============================================================
+
+model AIPrediction {
+  id                    String     @id @default(uuid())
+  trackedPnrId          String
+  confirmationChance    Float
+  racChance             Float
+  wlRisk                Float
+  confidence            Float
+  reasoning             String
+  alternateTrains       Json?
+  alternateDates        Json?
+  alternateBoarding     Json?
+  modelVersion          String     @default("1.0")
+  generatedAt           DateTime   @default(now())
+  trackedPnr            TrackedPNR @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([trackedPnrId, generatedAt])
+  @@map("ai_predictions")
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+
+model NotificationPreference {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  smsEnabled      Boolean   @default(true)
+  emailEnabled    Boolean   @default(true)
+  phone           String?
+  email           String?
+  // Which events to notify
+  onWlToRac       Boolean   @default(true)
+  onWlToConfirmed Boolean   @default(true)
+  onRacToConfirmed Boolean  @default(true)
+  onChartPrepared Boolean   @default(true)
+  onCancelled     Boolean   @default(true)
+  onDelayed       Boolean   @default(false)
+  quietHoursStart String?   // "22:00"
+  quietHoursEnd   String?   // "07:00"
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model NotificationLog {
+  id              String              @id @default(uuid())
+  trackedPnrId    String
+  userId          String
+  channel         NotificationChannel
+  recipient       String              // phone/email
+  subject         String?
+  body            String
+  status          NotificationStatus  @default(PENDING)
+  externalId      String?             // Provider message ID
+  errorMessage    String?
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime            @default(now())
+  trackedPnr      TrackedPNR          @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([trackedPnrId])
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("notification_logs")
+}
+
+// ============================================================
+// AUDIT LOGS
+// ============================================================
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  action      String
+  resource    String
+  resourceId  String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// ============================================================
+// TRAIN MASTER DATA
+// ============================================================
+
+model Train {
+  id          String   @id @default(uuid())
+  number      String   @unique
+  name        String
+  type        String   // Rajdhani, Shatabdi, Express, etc.
+  fromStation String
+  toStation   String
+  zones       String[]
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+
+  @@index([number])
+  @@map("trains")
+}
+
+model Station {
+  id        String @id @default(uuid())
+  code      String @unique
+  name      String
+  city      String
+  state     String
+  zone      String
+  lat       Float?
+  lng       Float?
+
+  @@index([code])
+  @@map("stations")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserPlan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum TrackingPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum StatusChangeType {
+  WL_TO_RAC
+  WL_TO_CNF
+  RAC_TO_CNF
+  COACH_ALLOTTED
+  BERTH_ALLOTTED
+  CHART_PREPARED
+  CANCELLED
+  RESCHEDULED
+  PLATFORM_CHANGE
+  OTHER
+}
+
+enum NotificationChannel {
+  SMS
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+  BOUNCED
+}

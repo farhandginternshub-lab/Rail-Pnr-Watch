@@ -1,0 +1,29 @@
+# RailAI Tracker — Backend (NestJS) Railway service config
+# Place this file at: railai-tracker/backend/railway.toml
+
+[build]
+builder = "NIXPACKS"
+
+[build.nixpacksPlan.phases.setup]
+nixPkgs = ["nodejs_20", "npm-9_x"]
+
+[build.nixpacksPlan.phases.install]
+cmds = ["npm ci --legacy-peer-deps"]
+
+[build.nixpacksPlan.phases.build]
+cmds = ["npm run build", "npx prisma generate"]
+
+[deploy]
+startCommand = "npx prisma migrate deploy && npm run start:prod"
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+[[services]]
+name = "railai-backend"
+source = "backend"
+
+[services.env]
+PORT = "4000"
+NODE_ENV = "production"
