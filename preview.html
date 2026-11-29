@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PNR Watch – AI-Powered PNR Monitoring</title>
+<style>
+/* ── Reset & tokens ───────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F5F2;--bg-alt:#EDE9E3;--surface:#ffffff;--border:#D9D4CC;
+  --text:#2A2520;--muted:#8C8480;--muted2:#6B6460;
+  --primary:#1d4ed8;--primary-hover:#1e40af;
+  --green:#16a34a;--amber:#d97706;--red:#dc2626;--blue:#1d4ed8;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);
+  --shadow-lg:0 4px 24px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.04);
+}
+.dark{
+  --bg:#161A1F;--bg-alt:#1c2129;--surface:#1c2129;--border:#2d3748;
+  --text:#EDE9E3;--muted:#6B7280;--muted2:#9CA3AF;
+  --primary:#3b82f6;--primary-hover:#2563eb;
+  --green:#22c55e;--amber:#f59e0b;--red:#ef4444;--blue:#60a5fa;
+  --shadow:0 2px 8px rgba(0,0,0,.4);--shadow-lg:0 8px 32px rgba(0,0,0,.5);
+}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;transition:background .25s,color .25s}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── Utilities ────────────────────────────────────────────────────────── */
+.glass{background:rgba(255,255,255,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8)}
+.dark .glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.gradient-rail{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.text-gradient{background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 50%,#0ea5e9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dark .text-gradient{background:linear-gradient(135deg,#60a5fa 0%,#93c5fd 50%,#38bdf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.btn{padding:9px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff}
+.btn-primary:hover{background:linear-gradient(135deg,#1e40af,#1d4ed8);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--bg-alt)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted2)}
+.btn-ghost:hover{background:var(--bg-alt);color:var(--text)}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:800}
+.s-wl{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.dark .s-wl{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.s-rac{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.dark .s-rac{background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.s-cnf{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.dark .s-cnf{background:rgba(22,163,74,.2);color:#6ee7b7;border:1px solid rgba(22,163,74,.3)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@keyframes fadeup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── Dot-grid background ──────────────────────────────────────────────── */
+.dot-grid{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(29,78,216,.12) 1px,transparent 1px);background-size:28px 28px;opacity:.7}
+.dark .dot-grid{background-image:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1px)}
+
+/* ── NAV ──────────────────────────────────────────────────────────────── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;transition:all .3s}
+nav.scrolled{background:rgba(247,245,242,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);box-shadow:0 1px 8px rgba(0,0,0,.06)}
+.dark nav.scrolled{background:rgba(22,26,31,.88)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1d4ed8,#2563eb);display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-name{font-size:18px;font-weight:800}
+.nav-links{display:flex;gap:28px}
+.nav-links a{color:var(--muted2);text-decoration:none;font-size:14px;font-weight:500;transition:.15s}
+.nav-links a:hover{color:var(--text)}
+.theme-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.theme-btn:hover{background:var(--bg-alt)}
+
+/* ── HERO ─────────────────────────────────────────────────────────────── */
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px 60px;position:relative;overflow:hidden}
+.hero-inner{position:relative;z-index:2;max-width:800px;margin:0 auto}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(29,78,216,.08);border:1px solid rgba(29,78,216,.2);border-radius:20px;padding:6px 18px;font-size:13px;color:var(--primary);margin-bottom:28px;animation:fadeup .6s ease both}
+.dark .hero-badge{background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.25);color:#93c5fd}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s ease-in-out infinite;display:inline-block}
+h1.title{font-size:clamp(38px,6vw,68px);font-weight:900;line-height:1.08;letter-spacing:-1.5px;margin-bottom:20px;animation:fadeup .6s .1s ease both}
+.subtitle{font-size:clamp(15px,2vw,18px);color:var(--muted2);max-width:580px;margin:0 auto 36px;line-height:1.75;animation:fadeup .6s .2s ease both}
+
+/* PNR input */
+.pnr-wrap{animation:fadeup .6s .3s ease both}
+.pnr-box{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px;max-width:500px;margin:0 auto 10px;box-shadow:var(--shadow-lg)}
+.pnr-box input{flex:1;background:transparent;border:none;outline:none;font-family:monospace;font-size:16px;letter-spacing:3px;color:var(--text);padding:8px 10px}
+.pnr-box input::placeholder{color:var(--muted);letter-spacing:1px;font-family:-apple-system,sans-serif;font-size:14px}
+.track-btn{padding:12px 20px;border-radius:12px;font-size:14px;font-weight:700;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;border:none;cursor:pointer;white-space:nowrap;opacity:.45;transition:all .2s}
+.track-btn.ready{opacity:1}
+.track-btn.ready:hover{transform:translateY(-1px)}
+.pnr-hint{font-size:12px;color:var(--muted);margin-bottom:28px;text-align:center}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:40px;animation:fadeup .6s .4s ease both}
+.ctas button{padding:13px 32px;border-radius:12px;font-size:15px;font-weight:600;font-family:inherit}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:48px;animation:fadeup .6s .5s ease both;font-size:13px;color:var(--muted2)}
+.trust span{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 14px}
+
+/* Live status example cards */
+.live-label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:14px;animation:fadeup .6s .55s ease both}
+.live-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;animation:fadeup .6s .6s ease both}
+.live-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:left;box-shadow:var(--shadow);transition:.25s;cursor:default}
+.live-card:hover{border-color:rgba(29,78,216,.35);transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.lc-pnr{font-family:monospace;font-size:11px;color:var(--muted)}
+.lc-train{font-size:13px;font-weight:700;margin:4px 0 8px}
+.lc-live{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--green)}
+.lc-live i{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;display:inline-block}
+
+/* ── Train animation ──────────────────────────────────────────────────── */
+.train-scene{width:100%;height:72px;position:relative;overflow:hidden;margin-top:0;border-top:2px solid var(--border)}
+/* track ties */
+.track-ties{position:absolute;bottom:0;left:0;right:0;height:14px;background-image:repeating-linear-gradient(90deg,var(--border) 0px,var(--border) 3px,transparent 3px,transparent 42px);animation:trackScroll 1.1s linear infinite}
+@keyframes trackScroll{0%{background-position:0 0}100%{background-position:-45px 0}}
+/* rails */
+.rail{position:absolute;left:0;right:0;height:2px;background:var(--border)}
+.rail.top-rail{bottom:14px}
+.rail.bot-rail{bottom:0}
+/* train */
+.train-wrap{position:absolute;bottom:14px;animation:trainMove 14s linear infinite}
+@keyframes trainMove{0%{left:-280px}100%{left:calc(100% + 50px)}}
+.loco{position:relative;display:inline-block}
+.loco-body{width:70px;height:36px;background:linear-gradient(135deg,#1d4ed8,#1e40af);border-radius:4px 10px 4px 4px;position:relative}
+.dark .loco-body{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.loco-cab{position:absolute;top:-12px;right:4px;width:28px;height:14px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:3px 6px 0 0}
+.dark .loco-cab{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.loco-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.25);border-radius:4px 10px 0 0}
+.loco-light{position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:8px;height:8px;background:#fbbf24;border-radius:50%;box-shadow:0 0 10px #fbbf24}
+.wheel{width:14px;height:14px;border-radius:50%;background:var(--border);border:2px solid var(--muted);position:absolute;bottom:-7px;animation:wheelSpin 0.6s linear infinite}
+.wheel::after{content:'';position:absolute;top:50%;left:50%;width:4px;height:4px;background:var(--surface);border-radius:50%;transform:translate(-50%,-50%)}
+.w1{left:8px}
+.w2{left:30px}
+.w3{left:52px}
+@keyframes wheelSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* smoke */
+.smoke{position:absolute;top:-8px;left:10px;display:flex;gap:3px}
+.smoke-puff{border-radius:50%;background:rgba(100,116,139,.35);animation:smokeRise 1.8s ease-out infinite}
+.dark .smoke-puff{background:rgba(148,163,184,.2)}
+.sp1{width:9px;height:9px;animation-delay:0s}
+.sp2{width:7px;height:7px;animation-delay:.4s}
+.sp3{width:5px;height:5px;animation-delay:.8s}
+@keyframes smokeRise{0%{transform:translateY(0) scale(1);opacity:.7}100%{transform:translateY(-24px) scale(2);opacity:0}}
+/* coaches */
+.coach{width:60px;height:28px;border-radius:3px 3px 3px 3px;position:relative;display:inline-block;margin-left:4px;vertical-align:top;top:4px}
+.c1{background:linear-gradient(135deg,#1e40af,#1d4ed8)}
+.c2{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.dark .c1{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.dark .c2{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.coach-stripe{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.2)}
+.coach-window{position:absolute;top:5px;width:10px;height:8px;background:rgba(186,230,253,.7);border-radius:2px}
+.dark .coach-window{background:rgba(96,165,250,.4)}
+.coach .cw1{left:6px}.coach .cw2{left:22px}.coach .cw3{left:38px}
+.coach-wheel{width:11px;height:11px;border-radius:50%;background:var(--border);border:2px solid var(--muted);position:absolute;bottom:-5px;animation:wheelSpin 0.6s linear infinite}
+.cw-a{left:8px}.cw-b{left:38px}
+
+/* ── Person + Phone animation ─────────────────────────────────────────── */
+.person-scene{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:12px;animation:fadeup .6s .65s ease both}
+.person-wrap{animation:personBob 2.4s ease-in-out infinite}
+@keyframes personBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.person-svg{filter:drop-shadow(0 4px 12px rgba(29,78,216,.2))}
+.phone-bubble{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 14px;font-size:12px;font-weight:700;box-shadow:var(--shadow-lg);position:relative;text-align:center;min-width:140px;animation:phoneGlow 2s ease-in-out infinite}
+.phone-bubble::after{content:'';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid var(--surface)}
+.phone-bubble-border::before{content:'';position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid var(--border)}
+@keyframes phoneGlow{0%,100%{box-shadow:0 2px 8px rgba(29,78,216,.15),0 0 0 rgba(29,78,216,0)}50%{box-shadow:0 4px 20px rgba(29,78,216,.3),0 0 0 4px rgba(29,78,216,.08)}}
+.status-cycle .st{display:none;font-size:11px}
+.status-cycle .st.show{display:block}
+.wl-txt{color:#991b1b}.rac-txt{color:#92400e}.cnf-txt{color:#15803d}
+.dark .wl-txt{color:#fca5a5}.dark .rac-txt{color:#fcd34d}.dark .cnf-txt{color:#6ee7b7}
+
+/* ── SECTIONS ─────────────────────────────────────────────────────────── */
+section.sec{padding:96px 24px}
+.sec-inner{max-width:1100px;margin:0 auto}
+.sec-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--primary);padding:4px 14px;border-radius:20px;border:1px solid rgba(29,78,216,.2);background:rgba(29,78,216,.07);margin-bottom:14px}
+.dark .sec-label{color:#93c5fd;border-color:rgba(96,165,250,.25);background:rgba(96,165,250,.1)}
+.sec-title{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.5px;margin-bottom:12px}
+.sec-sub{color:var(--muted2);font-size:16px;max-width:620px;margin:0 auto}
+
+/* ── FEATURES ─────────────────────────────────────────────────────────── */
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:52px}
+.feat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:var(--shadow);transition:.25s;cursor:default}
+.feat-card:hover{border-color:rgba(29,78,216,.3);transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.feat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px}
+.feat-title{font-size:14px;font-weight:700;margin-bottom:6px}
+.feat-desc{font-size:13px;color:var(--muted2);line-height:1.6}
+
+/* ── STATS ────────────────────────────────────────────────────────────── */
+#stats{background:var(--bg-alt);border-top:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:48px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 16px;box-shadow:var(--shadow);transition:.2s;cursor:default}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.stat-val{font-size:44px;font-weight:900;line-height:1}
+.stat-lbl{font-size:13px;color:var(--muted2);margin-top:6px}
+
+/* ── DASHBOARD PREVIEW ────────────────────────────────────────────────── */
+.dash-frame{max-width:900px;margin:48px auto 0;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(29,78,216,.1),0 4px 20px rgba(0,0,0,.08)}
+.dark .dash-frame{box-shadow:0 20px 80px rgba(0,0,0,.5)}
+.dash-topbar{height:44px;background:var(--bg-alt);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px}
+.dot-r{width:12px;height:12px;border-radius:50%;background:#ef4444}
+.dot-y{width:12px;height:12px;border-radius:50%;background:#f59e0b}
+.dot-g{width:12px;height:12px;border-radius:50%;background:#22c55e}
+.url-bar{flex:1;text-align:center;font-size:12px;color:var(--muted);font-family:monospace}
+.live-ind{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--green)}
+.live-ind i{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;display:inline-block}
+.dash-body{display:flex;min-height:480px}
+.sidebar{width:200px;background:var(--bg-alt);border-right:1px solid var(--border);padding:16px 12px;flex-shrink:0}
+.s-logo{display:flex;align-items:center;gap:8px;padding:0 4px;margin-bottom:20px}
+.s-logo-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#1d4ed8,#2563eb);display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--muted2);cursor:pointer;margin-bottom:2px;transition:.15s}
+.nav-item:hover,.nav-item.active{background:rgba(29,78,216,.08);color:var(--primary)}
+.dark .nav-item:hover,.dark .nav-item.active{background:rgba(96,165,250,.12);color:#93c5fd}
+.nav-item.active{background:linear-gradient(135deg,rgba(29,78,216,.12),rgba(37,99,235,.12));font-weight:600}
+.content{flex:1;padding:20px;background:var(--bg)}
+.c-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.c-title{font-size:18px;font-weight:700}
+.mini-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.ms-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow)}
+.ms-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ms-val{font-size:18px;font-weight:800;line-height:1}
+.ms-lbl{font-size:10px;color:var(--muted);margin-top:1px}
+.pnr-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pnr-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.pc-name{font-size:12px;font-weight:700;line-height:1.3}
+.pc-pnr{font-family:monospace;font-size:10px;color:var(--muted);margin-top:2px}
+.pc-route{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:11px}
+.pc-stn{font-weight:700;font-family:monospace}
+.pc-line{flex:1;height:1px;background:linear-gradient(to right,#1d4ed8,#60a5fa)}
+.pc-dur{background:var(--surface);padding:0 5px;font-size:10px;color:var(--muted)}
+.ai-row{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:3px}
+.ai-track{height:4px;border-radius:2px;background:var(--border);overflow:hidden}
+.ai-fill{height:100%;border-radius:2px;background:linear-gradient(to right,#16a34a,#22c55e)}
+.bottom-row{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.pred-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.pb-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.pb-icon{width:28px;height:28px;border-radius:7px;background:rgba(29,78,216,.1);display:flex;align-items:center;justify-content:center;font-size:12px}
+.pb-title{font-size:13px;font-weight:700}
+.pb-conf{margin-left:auto;font-size:10px;padding:3px 8px;border-radius:5px;background:rgba(29,78,216,.1);color:var(--primary)}
+.ring-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ring-bars{flex:1;display:flex;flex-direction:column;gap:7px}
+.bar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:2px}
+.bar-track{height:4px;border-radius:2px;background:var(--border);overflow:hidden}
+.ai-explain{background:rgba(217,119,6,.07);border-left:3px solid #d97706;border-radius:0 8px 8px 0;padding:9px 11px;font-size:10px;color:var(--muted2);line-height:1.6}
+.notif-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.nb-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.nb-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.nb-badge{font-size:9px;background:rgba(220,38,38,.1);color:#991b1b;border:1px solid rgba(220,38,38,.2);padding:2px 7px;border-radius:4px;font-weight:700}
+.dark .nb-badge{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.n-item{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--border)}
+.n-item:last-child{border-bottom:none}
+.n-ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.n-title{font-size:11px;font-weight:600;line-height:1.3}
+.n-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.n-time{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* ── TESTIMONIALS ─────────────────────────────────────────────────────── */
+#testimonials{text-align:center}
+.test-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:48px;text-align:left}
+.test-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;box-shadow:var(--shadow);transition:.2s;cursor:default}
+.test-card:hover{border-color:rgba(29,78,216,.25);transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.stars{color:#d97706;font-size:14px;margin-bottom:14px}
+.test-quote{font-size:14px;color:var(--muted2);line-height:1.75;margin-bottom:14px}
+.pnr-story-tag{display:inline-block;font-family:monospace;font-size:11px;padding:3px 10px;border-radius:6px;background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;margin-bottom:14px}
+.dark .pnr-story-tag{background:rgba(22,163,74,.12);color:#6ee7b7;border-color:rgba(22,163,74,.25)}
+.test-author{display:flex;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--border)}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#1d4ed8,#2563eb);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;color:#fff}
+.auth-name{font-size:13px;font-weight:600}
+.auth-role{font-size:11px;color:var(--muted)}
+
+/* ── FAQ ──────────────────────────────────────────────────────────────── */
+#faq{text-align:center}
+.faq-list{max-width:720px;margin:48px auto 0;text-align:left}
+.faq-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:var(--shadow);transition:.2s}
+.faq-q{padding:18px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;user-select:none}
+.faq-q:hover{background:var(--bg-alt)}
+.faq-toggle{font-size:18px;color:var(--muted2);transition:.25s;flex-shrink:0}
+.faq-a{display:none;padding:0 20px 18px;font-size:13px;color:var(--muted2);line-height:1.75;border-top:1px solid var(--border)}
+.faq-item.open .faq-a{display:block}
+.faq-item.open .faq-toggle{transform:rotate(45deg);color:var(--primary)}
+.faq-item.open{border-color:rgba(29,78,216,.2)}
+
+/* ── FOOTER ───────────────────────────────────────────────────────────── */
+footer{border-top:1px solid var(--border);padding:60px 24px 32px;background:var(--bg-alt)}
+.footer-inner{max-width:1100px;margin:0 auto}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
+.f-brand p{font-size:13px;color:var(--muted);max-width:260px;margin-top:12px;line-height:1.7}
+.f-col h4{font-size:13px;font-weight:700;margin-bottom:14px}
+.f-col a{display:block;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:9px;transition:.15s}
+.f-col a:hover{color:var(--text)}
+.footer-bottom{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:24px;font-size:12px;color:var(--muted)}
+
+/* ── MODAL ────────────────────────────────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;max-width:420px;width:100%;padding:28px;position:relative;box-shadow:var(--shadow-lg)}
+.modal-close{position:absolute;top:16px;right:16px;width:28px;height:28px;border-radius:8px;background:var(--bg-alt);border:1px solid var(--border);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:.15s}
+.modal-close:hover{background:var(--border)}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:6px}
+.modal-sub{font-size:13px;color:var(--muted2);margin-bottom:20px}
+.pnr-found{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin-bottom:16px}
+.dark .pnr-found{background:rgba(22,163,74,.08);border-color:rgba(22,163,74,.25)}
+.pf-found-label{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--green)}
+.pf-found-label i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+.pf-train{font-size:14px;font-weight:700}
+.pf-detail{font-size:12px;color:var(--muted2);margin-top:4px}
+.channel-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.channels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.ch-btn{display:flex;align-items:center;gap:8px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg-alt);cursor:pointer;font-size:13px;font-weight:600;color:var(--text);font-family:inherit;transition:.15s}
+.ch-btn.selected{border-color:rgba(29,78,216,.4);background:rgba(29,78,216,.07);color:var(--primary)}
+.ch-tick{margin-left:auto;font-size:11px;color:var(--primary)}
+
+/* Responsive */
+@media(max-width:900px){.live-cards{grid-template-columns:1fr 1fr}.stat-grid{grid-template-columns:1fr 1fr}.footer-top{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.nav-links{display:none}.live-cards{grid-template-columns:1fr}.pnr-cards{grid-template-columns:1fr}.mini-stats{grid-template-columns:1fr 1fr}.bottom-row{grid-template-columns:1fr}.sidebar{display:none}.stat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.footer-top{grid-template-columns:1fr}.ctas{flex-direction:column;align-items:center}.stat-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <a class="logo" href="#">
+    <div class="logo-icon">🚂</div>
+    <span class="logo-name text-gradient">PNR</span>
+    <span style="font-size:18px;font-weight:800;color:var(--text)">Watch</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#stats">Stats</a>
+    <a href="#dash-prev">Dashboard</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle dark mode">🌙</button>
+    <button class="btn btn-ghost" style="font-size:13px">Sign In</button>
+    <button class="btn btn-primary" style="font-size:13px" onclick="document.getElementById('pnr-input').focus()">Track PNR →</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="dot-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-badge"><i class="dot-live"></i> LangChain + GPT-4o-mini · 95%+ AI Accuracy</div>
+    <h1 class="title">Track Your PNR<br><span class="text-gradient">With AI</span></h1>
+    <p class="subtitle">Instant <strong>SMS</strong> &amp; <strong>Email</strong> alerts the moment your ticket status changes.<br>AI-powered confirmation predictions. <strong>Never miss your seat again.</strong></p>
+
+    <div class="pnr-wrap">
+      <div class="pnr-box">
+        <span style="font-size:18px;padding:8px 4px 8px 8px;opacity:.4">🔍</span>
+        <input id="pnr-input" type="text" placeholder="Enter 10-digit PNR Number" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'');onPnrInput(this.value)">
+        <button class="track-btn" id="track-btn" onclick="openModal()">Track Now</button>
+      </div>
+      <p class="pnr-hint">Example: 2301234567 — the 10-digit number on your IRCTC booking</p>
+    </div>
+
+    <div class="ctas">
+      <button class="btn btn-primary" style="padding:13px 32px;font-size:15px" onclick="document.getElementById('dash-prev').scrollIntoView({behavior:'smooth'})">Open Dashboard</button>
+      <button class="btn btn-outline" style="padding:13px 32px;font-size:15px" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Learn More ↓</button>
+    </div>
+
+    <div class="trust">
+      <span>🛡️ AES-256 Secure</span>
+      <span>⚡ Real-Time Updates</span>
+      <span>🎯 95%+ AI Accuracy</span>
+      <span>📱 SMS + Email Alerts</span>
+      <span>🚂 All Indian Trains</span>
+    </div>
+
+    <p class="live-label">Live Status Examples</p>
+    <div class="live-cards">
+      <div class="live-card">
+        <div class="lc-pnr">PNR: 2301234567</div>
+        <div class="lc-train">12301 Howrah Rajdhani Express</div>
+        <span class="status-pill s-wl">WL 5</span>
+        <div class="lc-live"><i></i> Live Tracking · 87% Confirm Chance</div>
+      </div>
+      <div class="live-card">
+        <div class="lc-pnr">PNR: 9876543210</div>
+        <div class="lc-train">12951 Mumbai Rajdhani Express</div>
+        <span class="status-pill s-rac">RAC 1</span>
+        <div class="lc-live"><i></i> Live Tracking · 94% Confirm Chance</div>
+      </div>
+      <div class="live-card">
+        <div class="lc-pnr">PNR: 5678901234</div>
+        <div class="lc-train">12565 Bihar Sampark Kranti</div>
+        <span class="status-pill s-cnf">CNF S4/42 LB</span>
+        <div class="lc-live"><i></i> Confirmed · Chart Prepared</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANIMATED TRAIN + PERSON -->
+<div style="max-width:900px;margin:0 auto;padding:0 24px 32px;text-align:center">
+  <!-- Train scene -->
+  <div class="train-scene">
+    <div class="rail top-rail"></div>
+    <div class="rail bot-rail"></div>
+    <div class="track-ties"></div>
+    <div class="train-wrap">
+      <div class="loco">
+        <div class="smoke"><div class="smoke-puff sp1"></div><div class="smoke-puff sp2"></div><div class="smoke-puff sp3"></div></div>
+        <div class="loco-body">
+          <div class="loco-stripe"></div>
+          <div class="loco-light"></div>
+        </div>
+        <div class="loco-cab"></div>
+        <div class="wheel w1"></div>
+        <div class="wheel w2"></div>
+        <div class="wheel w3"></div>
+      </div><!--
+      --><div class="coach c1">
+        <div class="coach-stripe"></div>
+        <div class="coach-window cw1"></div>
+        <div class="coach-window cw2"></div>
+        <div class="coach-window cw3"></div>
+        <div class="coach-wheel cw-a"></div>
+        <div class="coach-wheel cw-b"></div>
+      </div><!--
+      --><div class="coach c2">
+        <div class="coach-stripe"></div>
+        <div class="coach-window cw1"></div>
+        <div class="coach-window cw2"></div>
+        <div class="coach-window cw3"></div>
+        <div class="coach-wheel cw-a"></div>
+        <div class="coach-wheel cw-b"></div>
+      </div><!--
+      --><div class="coach c1">
+        <div class="coach-stripe"></div>
+        <div class="coach-window cw1"></div>
+        <div class="coach-window cw2"></div>
+        <div class="coach-window cw3"></div>
+        <div class="coach-wheel cw-a"></div>
+        <div class="coach-wheel cw-b"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Person with phone -->
+  <div class="person-scene" style="margin-top:28px">
+    <!-- Status bubble above person -->
+    <div class="phone-bubble phone-bubble-border" style="margin-bottom:10px;position:relative">
+      <div class="status-cycle">
+        <div class="st wl-txt show" id="st-wl">📱 SMS: PNR WL/8 → <strong>WL/5</strong></div>
+        <div class="st rac-txt" id="st-rac">📱 SMS: PNR WL/5 → <strong>RAC/2</strong></div>
+        <div class="st cnf-txt" id="st-cnf">🎉 PNR <strong>CONFIRMED!</strong> CNF B2/45</div>
+      </div>
+    </div>
+    <div class="person-wrap">
+      <!-- Simple person SVG holding a glowing phone -->
+      <svg class="person-svg" width="80" height="110" viewBox="0 0 80 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Head -->
+        <circle cx="40" cy="18" r="12" fill="#FBBF24"/>
+        <circle cx="36" cy="16" r="1.5" fill="#92400e"/>
+        <circle cx="44" cy="16" r="1.5" fill="#92400e"/>
+        <path d="M36 22 Q40 25 44 22" stroke="#92400e" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+        <!-- Hair -->
+        <path d="M28 15 Q30 8 40 7 Q50 8 52 15" fill="#1d4ed8" opacity=".8"/>
+        <!-- Body -->
+        <rect x="27" y="32" width="26" height="30" rx="5" fill="#1d4ed8"/>
+        <line x1="40" y1="32" x2="40" y2="62" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
+        <!-- Left arm normal -->
+        <path d="M27 36 Q16 42 18 54" stroke="#FBBF24" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <!-- Right arm holding phone -->
+        <path d="M53 36 Q64 44 61 54" stroke="#FBBF24" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <!-- Phone in right hand -->
+        <rect x="58" y="49" width="12" height="18" rx="2" fill="#1f2328" class="phone-body"/>
+        <rect x="59.5" y="51" width="9" height="13" rx="1" fill="#38bdf8" opacity=".9"/>
+        <circle cx="64" cy="66" r="1" fill="#6B6460"/>
+        <!-- Legs -->
+        <rect x="31" y="62" width="8" height="22" rx="4" fill="#374151"/>
+        <rect x="41" y="62" width="8" height="22" rx="4" fill="#374151"/>
+        <!-- Shoes -->
+        <ellipse cx="35" cy="85" rx="7" ry="4" fill="#1f2328"/>
+        <ellipse cx="45" cy="85" rx="7" ry="4" fill="#1f2328"/>
+        <!-- Neck -->
+        <rect x="36" y="28" width="8" height="6" rx="2" fill="#FBBF24"/>
+        <!-- Glow on phone screen -->
+        <rect x="59.5" y="51" width="9" height="13" rx="1" fill="url(#phoneGrad)" opacity=".6">
+          <animate attributeName="opacity" values="0.4;0.9;0.4" dur="2s" repeatCount="indefinite"/>
+        </rect>
+        <defs>
+          <linearGradient id="phoneGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px">Farhan gets instant SMS when his ticket moves from WL → CNF</p>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="sec" id="features" style="background:var(--bg-alt)">
+  <div class="sec-inner">
+    <div style="text-align:center" class="reveal">
+      <span class="sec-label">Everything You Need</span>
+      <h2 class="sec-title">Packed With <span class="text-gradient">Powerful Features</span></h2>
+      <p class="sec-sub">From AI-powered predictions to multi-channel notifications — your complete intelligent travel companion.</p>
+    </div>
+    <div class="feat-grid reveal">
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(29,78,216,.1)">📡</div><div class="feat-title">Live PNR Tracking</div><div class="feat-desc">Real-time status monitoring every 15 minutes. Auto-refresh at 5-min intervals pre-chart preparation.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(124,58,237,.1)">🧠</div><div class="feat-title">AI Prediction Engine</div><div class="feat-desc">Machine learning trained on 3M+ PNR records predicts confirmation probability with 95%+ accuracy.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(22,163,74,.1)">📱</div><div class="feat-title">SMS Alerts</div><div class="feat-desc">Instant SMS via Fast2SMS, MSG91, Textbelt or Twilio the moment your ticket status changes.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(234,88,12,.1)">📧</div><div class="feat-title">Email Alerts</div><div class="feat-desc">Beautiful HTML emails via Gmail SMTP or SendGrid with full journey details and AI analysis.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(99,102,241,.1)">🚆</div><div class="feat-title">Train Running Status</div><div class="feat-desc">Live train position, delays and platform info integrated directly in your dashboard.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(220,38,38,.1)">💺</div><div class="feat-title">Seat Availability</div><div class="feat-desc">Live availability across all classes with historical booking patterns and trend analysis.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(217,119,6,.1)">⏰</div><div class="feat-title">Chart Prep Alert</div><div class="feat-desc">Get notified 4 hours before chart preparation with final status and boarding pass details.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(20,184,166,.1)">🗺️</div><div class="feat-title">AI Smart Suggestions</div><div class="feat-desc">AI suggests alternate trains, dates and boarding points when your confirmation risk is high.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(79,70,229,.1)">🔔</div><div class="feat-title">Multi-Channel Alerts</div><div class="feat-desc">Configure SMS and Email independently. Choose exactly which status transitions trigger alerts.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(15,118,110,.1)">🛡️</div><div class="feat-title">Secure & Private</div><div class="feat-desc">AES-256 encryption at rest, TLS 1.3 in transit. OWASP compliant. Zero data sold to third parties.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(236,72,153,.1)">⚡</div><div class="feat-title">Instant Updates</div><div class="feat-desc">WebSocket-powered real-time dashboard. Status changes reflect within seconds of railway updates.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:rgba(29,78,216,.1)">📊</div><div class="feat-title">Travel Dashboard</div><div class="feat-desc">Manage all PNRs, view journey history, download boarding pass, track refund status.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="sec" id="stats" style="background:var(--bg);text-align:center">
+  <div class="sec-inner">
+    <div class="reveal">
+      <span class="sec-label">Trusted by Millions</span>
+      <h2 class="sec-title">Powering India's <span class="text-gradient">Rail Travel</span></h2>
+    </div>
+    <div class="stat-grid reveal">
+      <div class="stat-card"><div class="stat-val text-gradient" id="s1">0</div><div class="stat-lbl">PNRs Tracked Today</div></div>
+      <div class="stat-card"><div class="stat-val" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="s2">0</div><div class="stat-lbl">Notifications Sent</div></div>
+      <div class="stat-card"><div class="stat-val" style="background:linear-gradient(135deg,#16a34a,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="s3">0</div><div class="stat-lbl">Active Users</div></div>
+      <div class="stat-card"><div class="stat-val" style="background:linear-gradient(135deg,#d97706,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="s4">0%</div><div class="stat-lbl">AI Accuracy Rate</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD PREVIEW -->
+<section class="sec" id="dash-prev" style="text-align:center;background:var(--bg-alt)">
+  <div class="sec-inner">
+    <div class="reveal">
+      <span class="sec-label">Premium Dashboard</span>
+      <h2 class="sec-title"><span class="text-gradient">Beautiful Interface</span> Built for Travelers</h2>
+      <p class="sec-sub">Warm, paper-textured design with real-time data, AI predictions and notification management.</p>
+    </div>
+    <div class="dash-frame reveal">
+      <div class="dash-topbar">
+        <div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div>
+        <div class="url-bar">pnrwatch.app/dashboard</div>
+        <div class="live-ind"><i></i> Live</div>
+      </div>
+      <div class="dash-body">
+        <div class="sidebar">
+          <div class="s-logo"><div class="s-logo-icon">🚂</div><span class="text-gradient" style="font-size:13px;font-weight:800">PNR Watch</span></div>
+          <div class="nav-item active">📊 Dashboard</div>
+          <div class="nav-item">🎫 My PNRs</div>
+          <div class="nav-item">🔔 Alerts</div>
+          <div class="nav-item">🧠 Predictions</div>
+          <div class="nav-item">🚆 Train Status</div>
+          <div class="nav-item">💺 Availability</div>
+          <div class="nav-item" style="margin-top:16px">⚙️ Settings</div>
+        </div>
+        <div class="content">
+          <div class="c-header">
+            <div class="c-title">Dashboard</div>
+            <button class="btn btn-primary" style="font-size:12px;padding:8px 14px;border-radius:8px">+ Track New PNR</button>
+          </div>
+          <div class="mini-stats">
+            <div class="ms-card"><div class="ms-icon" style="background:rgba(29,78,216,.1)">🚆</div><div><div class="ms-val">3</div><div class="ms-lbl">Active PNRs</div></div></div>
+            <div class="ms-card"><div class="ms-icon" style="background:rgba(124,58,237,.1)">🔔</div><div><div class="ms-val">12</div><div class="ms-lbl">Alerts Today</div></div></div>
+            <div class="ms-card"><div class="ms-icon" style="background:rgba(22,163,74,.1)">✅</div><div><div class="ms-val">1</div><div class="ms-lbl">Confirmed</div></div></div>
+            <div class="ms-card"><div class="ms-icon" style="background:rgba(217,119,6,.1)">🎯</div><div><div class="ms-val">94%</div><div class="ms-lbl">AI Confidence</div></div></div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--muted2);margin-bottom:8px">Tracked PNRs</div>
+          <div class="pnr-cards">
+            <div class="pnr-card">
+              <div class="pc-top"><div><div class="pc-name">12301 Howrah Rajdhani</div><div class="pc-pnr">PNR: 2301234567</div></div><span class="status-pill s-wl">WL 5</span></div>
+              <div class="pc-route"><span class="pc-stn">NDLS</span><div class="pc-line"></div><span class="pc-dur">17h 05m</span><div class="pc-line"></div><span class="pc-stn">HWH</span></div>
+              <div class="ai-row"><span>AI Confirm Probability</span><span style="color:var(--green);font-weight:700">87%</span></div>
+              <div class="ai-track"><div class="ai-fill" style="width:87%"></div></div>
+            </div>
+            <div class="pnr-card">
+              <div class="pc-top"><div><div class="pc-name">12951 Mumbai Rajdhani</div><div class="pc-pnr">PNR: 9876543210</div></div><span class="status-pill s-rac">RAC 1</span></div>
+              <div class="pc-route"><span class="pc-stn">BCT</span><div class="pc-line"></div><span class="pc-dur">14h 55m</span><div class="pc-line"></div><span class="pc-stn">NDLS</span></div>
+              <div class="ai-row"><span>AI Confirm Probability</span><span style="color:var(--green);font-weight:700">94%</span></div>
+              <div class="ai-track"><div class="ai-fill" style="width:94%"></div></div>
+            </div>
+          </div>
+          <div class="bottom-row">
+            <div class="pred-box">
+              <div class="pb-header"><div class="pb-icon">🧠</div><div class="pb-title">AI Prediction Engine</div><div class="pb-conf">91% confidence</div></div>
+              <div class="ring-row">
+                <svg width="80" height="80" viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="var(--border)" stroke-width="8"/>
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="#16a34a" stroke-width="8" stroke-linecap="round" stroke-dasharray="188.4" stroke-dashoffset="24.5" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 6px rgba(22,163,74,.5))"/>
+                  <text x="40" y="37" text-anchor="middle" fill="currentColor" font-size="14" font-weight="800" font-family="-apple-system,sans-serif">87%</text>
+                  <text x="40" y="49" text-anchor="middle" fill="#8C8480" font-size="8" font-family="-apple-system,sans-serif">Confirm</text>
+                </svg>
+                <div class="ring-bars">
+                  <div><div class="bar-label"><span>Confirmation</span><span style="color:var(--green);font-weight:700">87%</span></div><div class="bar-track"><div style="height:100%;width:87%;background:var(--green);border-radius:2px"></div></div></div>
+                  <div><div class="bar-label"><span>RAC Chance</span><span style="color:var(--amber);font-weight:700">8%</span></div><div class="bar-track"><div style="height:100%;width:8%;background:var(--amber);border-radius:2px"></div></div></div>
+                  <div><div class="bar-label"><span>WL Risk</span><span style="color:var(--red);font-weight:700">5%</span></div><div class="bar-track"><div style="height:100%;width:5%;background:var(--red);border-radius:2px"></div></div></div>
+                </div>
+              </div>
+              <div class="ai-explain">💡 <strong style="color:var(--amber)">AI Analysis:</strong> Based on 36-month data for 12301 Rajdhani, WL/5 in 3A class has an <strong style="color:var(--green)">87% historical confirmation rate</strong>. Festive season shows increased chart movement.</div>
+            </div>
+            <div class="notif-box">
+              <div class="nb-header"><div class="nb-title">🔔 Notifications <span class="nb-badge">2 New</span></div></div>
+              <div class="n-item"><div class="n-ic" style="background:rgba(22,163,74,.12)">📱</div><div><div class="n-title">SMS Sent</div><div class="n-sub">PNR 2301234567: WL/8 → WL/5</div><div class="n-time">2 mins ago</div></div></div>
+              <div class="n-item"><div class="n-ic" style="background:rgba(234,88,12,.12)">📧</div><div><div class="n-title">Email Sent</div><div class="n-sub">PNR 9876543210: RAC/2 → RAC/1</div><div class="n-time">18 mins ago</div></div></div>
+              <div class="n-item"><div class="n-ic" style="background:rgba(234,88,12,.12)">📧</div><div><div class="n-title">Email Sent</div><div class="n-sub">PNR 5678901234: CNF S4/42</div><div class="n-time">1 hour ago</div></div></div>
+              <div class="n-item"><div class="n-ic" style="background:rgba(22,163,74,.12)">✅</div><div><div class="n-title">Status Confirmed!</div><div class="n-sub">PNR 5678901234 WL→CNF</div><div class="n-time">3 hours ago</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="sec" id="testimonials" style="text-align:center">
+  <div class="sec-inner">
+    <div class="reveal">
+      <span class="sec-label">Testimonials</span>
+      <h2 class="sec-title">Loved by <span class="text-gradient">Indian Travelers</span></h2>
+    </div>
+    <div class="test-grid reveal">
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-quote">"PNR Watch saved my journey! Got an SMS the moment my WL 15 moved to Confirmed, just 2 hours before departure. The AI prediction was spot-on."</p>
+        <div class="pnr-story-tag">WL 15 → CNF B3 24</div>
+        <div class="test-author"><div class="avatar">RK</div><div><div class="auth-name">Rajesh Kumar</div><div class="auth-role">Frequent Traveler, Delhi</div></div></div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-quote">"The AI predicted 89% confirmation chance for my WL 8 ticket and it confirmed! The prediction accuracy is incredible. I use it for every booking now."</p>
+        <div class="pnr-story-tag">WL 8 → RAC 2 → CNF</div>
+        <div class="test-author"><div class="avatar">PS</div><div><div class="auth-name">Priya Sharma</div><div class="auth-role">IT Professional, Bangalore</div></div></div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-quote">"Best PNR tracker I've used. The dashboard is beautiful, SMS + email alerts fire instantly, and the alternate train suggestions have saved me multiple times."</p>
+        <div class="pnr-story-tag">Alternate Train Suggested</div>
+        <div class="test-author"><div class="avatar">AP</div><div><div class="auth-name">Amit Patel</div><div class="auth-role">Business Traveler, Mumbai</div></div></div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★☆</div>
+        <p class="test-quote">"Very easy to use. I just enter PNR and forget — SMS alert comes to my phone automatically. The chart preparation alert was very helpful for planning."</p>
+        <div class="pnr-story-tag">Chart Alert via SMS</div>
+        <div class="test-author"><div class="avatar">SD</div><div><div class="auth-name">Sunita Devi</div><div class="auth-role">Teacher, Patna</div></div></div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-quote">"The email notifications are beautifully formatted with journey details and AI analysis. The dashboard is incredibly detailed — best UX I've seen for train tracking."</p>
+        <div class="pnr-story-tag">SMS + Email Alerts</div>
+        <div class="test-author"><div class="avatar">RV</div><div><div class="auth-name">Dr. Ravi Verma</div><div class="auth-role">Doctor, Hyderabad</div></div></div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-quote">"The AI analysis panel explaining WHY my ticket will confirm is what makes this special. No other tracker does this. Free tier is more than enough for my needs."</p>
+        <div class="pnr-story-tag">AI Analysis Used</div>
+        <div class="test-author"><div class="avatar">MK</div><div><div class="auth-name">Meena Krishnan</div><div class="auth-role">Student, Chennai</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="sec" id="faq" style="text-align:center;background:var(--bg-alt)">
+  <div class="sec-inner">
+    <div class="reveal">
+      <span class="sec-label">FAQ</span>
+      <h2 class="sec-title">Frequently Asked <span class="text-gradient">Questions</span></h2>
+    </div>
+    <div class="faq-list reveal">
+      <div class="faq-item open" onclick="toggleFaq(this)">
+        <div class="faq-q">How does PNR Watch fetch PNR status? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">PNR Watch uses authorized Indian Railways API integrations (erail.in, RapidAPI IRCTC, Trainman). Data is refreshed every 15 minutes during active tracking and every 5 minutes when chart preparation is imminent.</div>
+      </div>
+      <div class="faq-item" onclick="toggleFaq(this)">
+        <div class="faq-q">How accurate is the AI confirmation prediction? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">Our AI prediction engine is trained on over 3 million historical PNR records across all Indian Railway zones. It achieves 95.7% prediction accuracy for WL to Confirmed transitions, taking into account train type, quota, season, and historical patterns.</div>
+      </div>
+      <div class="faq-item" onclick="toggleFaq(this)">
+        <div class="faq-q">Which notification channels are supported? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">PNR Watch supports SMS (via Fast2SMS, MSG91, Textbelt, or Twilio) and Email (via Gmail SMTP or SendGrid). You can enable or disable each channel independently and choose exactly which status transitions trigger alerts.</div>
+      </div>
+      <div class="faq-item" onclick="toggleFaq(this)">
+        <div class="faq-q">Is my PNR data secure? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">Absolutely. We use AES-256 encryption at rest and TLS 1.3 in transit. OWASP compliant with rate limiting, input validation, and full audit logging. We never sell your PNR data to third parties.</div>
+      </div>
+      <div class="faq-item" onclick="toggleFaq(this)">
+        <div class="faq-q">How many PNRs can I track simultaneously? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">Free tier: 5 active PNRs. Pro plan: up to 50 PNRs. Enterprise plan: unlimited PNRs with priority monitoring and dedicated support.</div>
+      </div>
+      <div class="faq-item" onclick="toggleFaq(this)">
+        <div class="faq-q">What status transitions trigger notifications? <span class="faq-toggle">+</span></div>
+        <div class="faq-a">Notifications fire for: WL→RAC, WL→Confirmed, RAC→Confirmed, Coach Allotted, Berth Allotted, Chart Prepared, Train Cancelled, Schedule Modified (delay/reschedule), Platform Change, and Train Diverted. You can customize which transitions send alerts.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="f-brand">
+        <div style="display:flex;align-items:center;gap:10px"><div class="logo-icon">🚂</div><span class="text-gradient" style="font-size:17px;font-weight:800">PNR</span><span style="font-size:17px;font-weight:800;color:var(--text)">Watch</span></div>
+        <p>AI-powered Indian Railways PNR monitoring. Get instant SMS & email alerts and smart predictions for your train journey.</p>
+      </div>
+      <div class="f-col"><h4>Product</h4><a href="#">PNR Tracker</a><a href="#">Train Status</a><a href="#">Seat Availability</a><a href="#">AI Predictions</a></div>
+      <div class="f-col"><h4>Company</h4><a href="#">About</a><a href="#">Blog</a><a href="#">Careers</a><a href="#">Contact</a></div>
+      <div class="f-col"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Cookie Policy</a></div>
+      <div class="f-col"><h4>Support</h4><a href="#">Help Center</a><a href="#">API Docs</a><a href="#">Status Page</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 PNR Watch. Made with ❤️ for Indian Railway passengers.</span>
+      <div style="display:flex;align-items:center;gap:6px;color:var(--green);font-size:12px"><i class="dot-live"></i> All Systems Operational</div>
+    </div>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">🚂 PNR Tracking Started!</div>
+    <div class="modal-sub">We found your PNR. Configure your alerts below.</div>
+    <div class="pnr-found">
+      <div class="pf-found-label"><i></i> PNR Found &amp; Status Fetched</div>
+      <div class="pf-train">12301 Howrah Rajdhani Express</div>
+      <div class="pf-detail">New Delhi → Howrah · 3A · <span style="color:var(--red);font-weight:700">WL/8</span> · Dec 25, 2026</div>
+    </div>
+    <div class="channel-label">Select Alert Channels</div>
+    <div class="channels">
+      <button class="ch-btn selected" onclick="toggleCh(this)">📱 SMS <span class="ch-tick">✓</span></button>
+      <button class="ch-btn selected" onclick="toggleCh(this)">📧 Email <span class="ch-tick">✓</span></button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:16px">SMS via Fast2SMS · Email via Gmail SMTP</div>
+    <button class="btn btn-primary" onclick="closeModal()" style="width:100%;padding:13px;font-size:14px;font-weight:700;border-radius:12px">🚀 Start Tracking — Get Alerts</button>
+  </div>
+</div>
+
+<script>
+// ── PNR input ────────────────────────────────────────────────────────────────
+function onPnrInput(v){
+  var btn=document.getElementById('track-btn');
+  btn.style.opacity=v.length===10?'1':'0.45';
+  if(v.length===10){btn.classList.add('ready')}else{btn.classList.remove('ready');}
+}
+function openModal(){
+  var v=document.getElementById('pnr-input').value;
+  if(v.length===10){document.getElementById('modal').classList.add('show');}
+  else{document.getElementById('pnr-input').focus();}
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+function toggleCh(el){
+  var sel=el.classList.contains('selected');
+  if(sel){el.classList.remove('selected');var t=el.querySelector('.ch-tick');if(t)t.remove();}
+  else{el.classList.add('selected');var t=document.createElement('span');t.className='ch-tick';t.textContent='✓';el.appendChild(t);}
+}
+
+// ── FAQ ──────────────────────────────────────────────────────────────────────
+function toggleFaq(el){el.classList.toggle('open');}
+
+// ── Status bubble cycle ───────────────────────────────────────────────────────
+var stStates=['st-wl','st-rac','st-cnf'];var stIdx=0;
+function cycleStatus(){
+  document.getElementById(stStates[stIdx]).classList.remove('show');
+  stIdx=(stIdx+1)%stStates.length;
+  document.getElementById(stStates[stIdx]).classList.add('show');
+}
+setInterval(cycleStatus,2800);
+
+// ── Scroll: nav shadow ───────────────────────────────────────────────────────
+window.addEventListener('scroll',function(){
+  var n=document.getElementById('nav');
+  if(window.scrollY>20){n.classList.add('scrolled');}else{n.classList.remove('scrolled');}
+});
+
+// ── Dark/Light toggle ────────────────────────────────────────────────────────
+var isDark=false;
+function toggleTheme(){
+  isDark=!isDark;
+  document.documentElement.classList.toggle('dark',isDark);
+  document.getElementById('theme-btn').textContent=isDark?'☀️':'🌙';
+}
+
+// ── Scroll reveal ─────────────────────────────────────────────────────────────
+var obs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}});
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(function(el){obs.observe(el);});
+
+// ── Count-up stats ────────────────────────────────────────────────────────────
+var statsAnimated=false;
+var sObs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting && !statsAnimated){
+      statsAnimated=true;
+      countUp('s1',285000,function(v){return v>=1000?Math.floor(v/1000)+'K+':v+'+'});
+      countUp('s2',1200000,function(v){return v>=1000000?(v/1000000).toFixed(1)+'M+':Math.floor(v/1000)+'K+'});
+      countUp('s3',92300,function(v){return v>=1000?Math.floor(v/1000)+'K+':v+'+'});
+      countUp('s4',957,function(v){return (v/10).toFixed(1)+'%'});
+    }
+  });
+},{threshold:0.4});
+var sg=document.getElementById('s1');
+if(sg)sObs.observe(sg.closest('.stat-grid'));
+
+function countUp(id,target,fmt){
+  var el=document.getElementById(id);if(!el)return;
+  var start=0,dur=2000,step=16,inc=target/(dur/step);
+  var timer=setInterval(function(){
+    start+=inc;
+    if(start>=target){start=target;clearInterval(timer);}
+    el.textContent=fmt(Math.floor(start));
+  },step);
+}
+</script>
+</body>
+</html>
