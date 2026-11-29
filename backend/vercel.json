@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "npx prisma generate && node_modules/.bin/tsc -p tsconfig.build.json",
-  "installCommand": "npm install --legacy-peer-deps",
+  "buildCommand": "npm install --legacy-peer-deps && npx prisma generate && npx tsc -p tsconfig.build.json",
+  "installCommand": "echo 'install deferred to buildCommand'",
   "rewrites": [
     {
       "source": "/(.*)",
