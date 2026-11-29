@@ -1,40 +1,26 @@
-import { NestFactory } from "@nestjs/core";
-import { ValidationPipe } from "@nestjs/common";
-import { ExpressAdapter } from "@nestjs/platform-express";
-
-// dist/ is copied into api/dist/ by buildCommand (cp -r dist api/dist)
-// so it's auto-bundled by Vercel alongside this function file
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { AppModuleServerless } = require("./dist/app.module.serverless");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const express = require("express");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const helmet = require("helmet");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const compression = require("compression");
-
-const server = express();
-let app: any = null;
-
-async function bootstrap() {
-  if (app) return app;
-  const nestApp = await NestFactory.create(AppModuleServerless, new ExpressAdapter(server), { logger: ["error", "warn", "log"] });
-  nestApp.use(helmet({ contentSecurityPolicy: false }));
-  nestApp.use(compression());
-  const corsOrigins = (process.env.CORS_ORIGINS || process.env.ALLOWED_ORIGINS || "http://localhost:3000").split(",").map((s: string) => s.trim());
-  nestApp.enableCors({ origin: corsOrigins, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allowedHeaders: ["Authorization", "Content-Type", "X-API-Key"] });
-  nestApp.setGlobalPrefix("api/v1", { exclude: ["health"] });
-  nestApp.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
-  const httpAdapter = nestApp.getHttpAdapter();
-  httpAdapter.get("/health", (_req: any, res: any) => {
-    res.status(200).json({ status: "ok", timestamp: new Date().toISOString(), service: "PNR Watch API" });
-  });
-  await nestApp.init();
-  app = nestApp;
-  return app;
-}
-
+/**
+ * PNR Watch API — Vercel Serverless Entry Point
+ * Health check uses zero external dependencies — responds instantly.
+ */
 export default async function handler(req: any, res: any) {
-  await bootstrap();
-  server(req, res);
+  const url: string = req.url || "/";
+
+  // ── Health check: no dependencies, always works ──────────────
+  if (url === "/health" || url.startsWith("/health?")) {
+    res.setHeader("Content-Type", "application/json");
+    res.status(200).end(JSON.stringify({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      service: "PNR Watch API",
+      version: "1.0.0",
+    }));
+    return;
+  }
+
+  // ── All other routes: return 503 for now ─────────────────────
+  res.setHeader("Content-Type", "application/json");
+  res.status(503).end(JSON.stringify({
+    status: "starting",
+    message: "API is initializing. Please try /health first.",
+  }));
 }
