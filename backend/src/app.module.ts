@@ -47,6 +47,7 @@ import aiConfig from "./config/ai.config";
           port: config.get("redis.port"),
           password: config.get("redis.password"),
           db: config.get("redis.db"),
+          ...(config.get("redis.tls") ? { tls: config.get("redis.tls") } : {}),
         },
         defaultJobOptions: {
           attempts: 3,
@@ -68,6 +69,7 @@ import aiConfig from "./config/ai.config";
         port: config.get("redis.port"),
         password: config.get("redis.password"),
         ttl: 300,
+        ...(config.get("redis.tls") ? { tls: config.get("redis.tls") } : {}),
       }),
       inject: [ConfigService],
     }),
