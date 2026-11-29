@@ -1,8 +1,10 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
-import { AppModuleServerless } from "../src/app.module.serverless";
 
+// AppModuleServerless compiled to dist/ by tsc during build
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { AppModuleServerless } = require("../dist/app.module.serverless");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const express = require("express");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
