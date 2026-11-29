@@ -1,10 +1,14 @@
 /**
  * Vercel Serverless Entry Point for NestJS
+ *
+ * This file is compiled by Vercel's TypeScript runtime.
+ * It imports directly from src/ — Vercel handles the TS compilation.
  */
 
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
+import { AppModule } from "../src/app.module";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const express = require("express");
@@ -12,19 +16,18 @@ const express = require("express");
 const helmet = require("helmet");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const compression = require("compression");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { AppModule } = require("../dist/app.module");
 
 const server = express();
-
 let app: any = null;
 
 async function bootstrap() {
   if (app) return app;
 
-  const nestApp = await NestFactory.create(AppModule, new ExpressAdapter(server), {
-    logger: ["error", "warn", "log"],
-  });
+  const nestApp = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(server),
+    { logger: ["error", "warn", "log"] }
+  );
 
   nestApp.use(helmet({ contentSecurityPolicy: false }));
   nestApp.use(compression());
@@ -55,7 +58,11 @@ async function bootstrap() {
 
   const httpAdapter = nestApp.getHttpAdapter();
   httpAdapter.get("/health", (_req: any, res: any) => {
-    res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+    res.status(200).json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      service: "PNR Watch API",
+    });
   });
 
   await nestApp.init();
