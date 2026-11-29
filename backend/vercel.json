@@ -12,7 +12,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "dist/**,prisma/**,node_modules/.prisma/**,node_modules/@prisma/client/**,node_modules/@nestjs/**,node_modules/reflect-metadata/**,node_modules/rxjs/**,node_modules/class-transformer/**,node_modules/class-validator/**"
+      "includeFiles": "../dist/**"
     }
   }
 }
