@@ -2,9 +2,10 @@ import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
 
-// AppModuleServerless compiled to dist/ by tsc during build
+// dist/ is copied into api/dist/ by buildCommand (cp -r dist api/dist)
+// so it's auto-bundled by Vercel alongside this function file
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { AppModuleServerless } = require("../dist/app.module.serverless");
+const { AppModuleServerless } = require("./dist/app.module.serverless");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const express = require("express");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
