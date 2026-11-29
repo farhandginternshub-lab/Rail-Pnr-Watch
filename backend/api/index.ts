@@ -4,6 +4,9 @@
  * Vercel runs Node.js as serverless functions — not long-running servers.
  * This adapter bootstraps the NestJS app once and reuses it across requests
  * (warm starts). Cold start is ~2–3 seconds, warm start is instant.
+ *
+ * NOTE: Imports from compiled dist/ output (not src/) so plain Node.js
+ * can resolve modules without ts-node at runtime.
  */
 
 import { NestFactory } from "@nestjs/core";
@@ -12,7 +15,9 @@ import { ExpressAdapter } from "@nestjs/platform-express";
 import * as express from "express";
 import helmet from "helmet";
 import * as compression from "compression";
-import { AppModule } from "../src/app.module";
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { AppModule } = require("../dist/app.module");
 
 const server = express();
 
