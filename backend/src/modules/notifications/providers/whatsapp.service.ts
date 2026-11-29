@@ -1,11 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import * as twilio from "twilio";
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const twilio = require("twilio");
 
 @Injectable()
 export class WhatsAppService {
   private readonly logger = new Logger(WhatsAppService.name);
-  private twilioClient: twilio.Twilio | null = null;
+  private twilioClient: any = null;
 
   constructor(private config: ConfigService) {
     const accountSid = this.config.get<string>("notification.twilio.accountSid");
