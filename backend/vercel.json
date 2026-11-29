@@ -2,6 +2,7 @@
   "version": 2,
   "buildCommand": "npm install --legacy-peer-deps --production=false && npx prisma generate && ./node_modules/typescript/bin/tsc -p tsconfig.build.json",
   "installCommand": "echo 'skipped'",
+  "outputDirectory": ".",
   "rewrites": [
     {
       "source": "/(.*)",
