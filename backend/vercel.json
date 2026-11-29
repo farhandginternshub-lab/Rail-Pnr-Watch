@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "npx prisma generate && ./node_modules/.bin/nest build",
+  "buildCommand": "npx prisma generate && node_modules/.bin/tsc -p tsconfig.build.json",
   "installCommand": "npm install --legacy-peer-deps",
   "rewrites": [
     {
