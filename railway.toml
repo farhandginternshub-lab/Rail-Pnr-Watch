@@ -1,0 +1,13 @@
+# RailAI Tracker — Railway.app monorepo config
+# This file tells Railway how to deploy the full stack from one repository.
+# Services are split: frontend (Next.js) and backend (NestJS).
+
+[build]
+builder = "NIXPACKS"
+
+# ── Root-level settings ──────────────────────────────────────────────────────
+[deploy]
+healthcheckPath = "/"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
